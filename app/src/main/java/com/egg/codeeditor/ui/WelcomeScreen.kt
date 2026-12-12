@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
@@ -53,7 +54,9 @@ fun WelcomeScreen(
     onOpenSupabase: () -> Unit = {},
     onLogout: () -> Unit = {},
     hasGitCredentials: Boolean = false,
-    onClearGitCredentials: () -> Unit = {}
+    onClearGitCredentials: () -> Unit = {},
+    darkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -72,6 +75,16 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(4.dp))
                 Text("Code editor", fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (darkTheme) "Dark theme" else "Light theme", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = darkTheme, onCheckedChange = { onToggleTheme() })
             }
             Spacer(Modifier.height(32.dp))
             Text("Start", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

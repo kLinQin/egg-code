@@ -323,7 +323,12 @@ fun EggApp() {
                     onOpenSupabase = { vm.enterSupabaseMode() },
                     onLogout = { vm.supabaseLogout() },
                     hasGitCredentials = vm.gitUser.isNotBlank(),
-                    onClearGitCredentials = { vm.clearGitCredentials() }
+                    onClearGitCredentials = { vm.clearGitCredentials() },
+                    darkTheme = vm.settings.themeName == "darcula",
+                    onToggleTheme = {
+                        val next = if (vm.settings.themeName == "darcula") "github-light" else "darcula"
+                        vm.updateSettings(vm.settings.copy(themeName = next))
+                    }
                 )
             } else {
                 Box(modifier = Modifier.fillMaxSize()) {

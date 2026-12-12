@@ -1,8 +1,13 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
 
 android {
     namespace = "com.egg.codeeditor"
@@ -16,8 +21,18 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        named("debug") {
+            storeFile = file(keystorePropertiesFile.readText().lineSequence().first { it.startsWith("storeFile=") }.removePrefix("storeFile="))
+            storePassword = keystorePropertiesFile.readText().lineSequence().first { it.startsWith("storePassword=") }.removePrefix("storePassword=")
+            keyAlias = keystorePropertiesFile.readText().lineSequence().first { it.startsWith("keyAlias=") }.removePrefix("keyAlias=")
+            keyPassword = keystorePropertiesFile.readText().lineSequence().first { it.startsWith("keyPassword=") }.removePrefix("keyPassword=")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

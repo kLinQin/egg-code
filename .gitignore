@@ -39,3 +39,6 @@ egg-plugin-store/
 
 # build dirs & backups
 *.bak
+
+# keystore (jangan commit — berisi password)
+keystore.properties
