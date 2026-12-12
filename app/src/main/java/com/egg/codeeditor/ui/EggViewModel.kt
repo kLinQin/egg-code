@@ -40,6 +40,7 @@ import com.egg.codeeditor.util.readGitStatus
 import com.egg.codeeditor.util.saveSettings
 import com.egg.codeeditor.util.writeFileContent
 import java.io.File
+import android.os.FileObserver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,8 @@ class EggViewModel(private val context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var gitRefreshJob: Job? = null
+    private var dirObserver: FileObserver? = null
+    private var dirObserverJob: Job? = null
 
     init {
         SupabaseClient.init(appContext)
@@ -82,6 +85,7 @@ class EggViewModel(private val context: Context) {
         runCatching { scope.cancel() }
         settingsSaveJob?.cancel()
         gitRefreshJob?.cancel()
+        stopDirObserver()
     }
 
     private fun restoreLastProject() {
@@ -96,6 +100,7 @@ class EggViewModel(private val context: Context) {
                 availableSections = listOf("Git", "File Manager")
                 scope.launch { rebuildVisibleNodes() }
                 if (gitRepo != null) scheduleGitRefresh()
+                startDirObserver()
                 return
             } else {
                 clearLastPrivateRoot(appContext)
@@ -118,6 +123,7 @@ class EggViewModel(private val context: Context) {
         }
         scope.launch { rebuildVisibleNodes() }
         if (gitRepo != null) scheduleGitRefresh()
+        startDirObserver()
     }
 
     private fun buildAvailableSections(rootPath: String?): List<String> {
@@ -660,6 +666,7 @@ class EggViewModel(private val context: Context) {
         tabs.add(t0); activeTabId = t0.id
         gitRepo = runCatching { Git.open(dir) }.getOrNull()
         scope.launch { rebuildVisibleNodes() }
+        startDirObserver()
     }
 
     fun openFolder(uri: Uri) {
@@ -685,6 +692,7 @@ class EggViewModel(private val context: Context) {
             gitRepo = null; gitStatus = null; gitCommits = emptyList(); gitRemoteUrl = null
             gitUser = ""; gitToken = ""
             rebuildVisibleNodes()
+            startDirObserver()
             val rp = rootFolderPath
             if (rp != null) {
                 val repo = runCatching { withContext(Dispatchers.IO) { Git.open(File(rp)) } }.getOrNull()
@@ -708,10 +716,34 @@ class EggViewModel(private val context: Context) {
         tabs.add(t); activeTabId = t.id
         gitRepo = null; gitStatus = null; gitCommits = emptyList(); gitRemoteUrl = null
         gitUser = ""; gitToken = ""
+        stopDirObserver()
     }
 
     fun refreshFolder() {
         scope.launch { folderCache.clear(); rebuildVisibleNodes() }
+    }
+
+    private fun stopDirObserver() {
+        dirObserver?.stopWatching()
+        dirObserver = null
+        dirObserverJob?.cancel()
+        dirObserverJob = null
+    }
+
+    private fun startDirObserver() {
+        stopDirObserver()
+        val root = rootFolderPath ?: return
+        if (!File(root).isDirectory) return
+        dirObserver = object : FileObserver(root, FileObserver.CREATE or FileObserver.DELETE or FileObserver.MOVED_FROM or FileObserver.MOVED_TO or FileObserver.CLOSE_WRITE) {
+            override fun onEvent(event: Int, path: String?) {
+                dirObserverJob?.cancel()
+                dirObserverJob = scope.launch {
+                    delay(300)
+                    folderCache.clear()
+                    rebuildVisibleNodes()
+                }
+            }
+        }.also { it.startWatching() }
     }
 
     fun collapseAllOrExpandRoots() {
